@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Blueprint Packager · 预置蓝图定制打包</title>
+<style>
+  :root { --bg:#0f1216; --panel:#171b21; --line:#272d36; --fg:#e6e9ee; --mut:#8b95a3; --acc:#4c8bf5; --ok:#3fb950; --err:#f85149; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif; }
+  header { padding:16px 24px; border-bottom:1px solid var(--line); display:flex; align-items:baseline; gap:12px; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .sub { color:var(--mut); font-size:12px; }
+  main { max-width:960px; margin:0 auto; padding:20px 24px 60px; }
+  .step { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .step h2 { font-size:14px; margin:0 0 12px; display:flex; align-items:center; gap:8px; }
+  .step h2 .n { width:22px; height:22px; border-radius:50%; background:var(--acc); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:12px; }
+  label { display:block; color:var(--mut); font-size:12px; margin:8px 0 4px; }
+  input[type=text], input[type=password], select { width:100%; background:#0c0f13; border:1px solid var(--line); color:var(--fg); border-radius:6px; padding:7px 9px; font:inherit; }
+  .row { display:flex; gap:8px; align-items:flex-end; }
+  .row > * { flex:1; }
+  .btn { background:var(--acc); color:#fff; border:0; border-radius:6px; padding:8px 14px; font:inherit; cursor:pointer; white-space:nowrap; }
+  .btn.ghost { background:#232a33; color:var(--fg); }
+  .btn.small { padding:6px 10px; font-size:12px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .src { border:1px solid var(--line); border-radius:8px; padding:12px; margin-bottom:10px; }
+  .src .grid { display:grid; grid-template-columns:2fr 1fr 1fr 1.2fr auto auto; gap:8px; align-items:end; }
+  .checks { max-height:200px; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:6px; margin-top:8px; }
+  .checks .item { display:flex; gap:8px; padding:4px 6px; border-radius:4px; }
+  .checks .item:hover { background:#0c0f13; }
+  .checks .item .meta { color:var(--mut); font-size:12px; }
+  .inline { display:flex; gap:16px; flex-wrap:wrap; align-items:center; }
+  .inline label { display:inline-flex; align-items:center; gap:6px; margin:0; color:var(--fg); }
+  .hint { color:var(--mut); font-size:12px; margin-top:6px; }
+  .err { color:var(--err); font-size:12px; margin-top:6px; white-space:pre-wrap; }
+  .ok { color:var(--ok); }
+  .dlbar { display:none; align-items:center; gap:10px; margin-top:8px; }
+  .dlbar .track { flex:1; height:8px; background:#0c0f13; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .dlbar .fill { height:100%; width:0; background:var(--acc); border-radius:6px; transition:width .2s ease; }
+  .dlbar .fill.indet { width:35% !important; animation:dlindet 1.1s infinite ease-in-out; }
+  @keyframes dlindet { 0% { margin-left:-35%; } 100% { margin-left:100%; } }
+  .dlbar .pct { color:var(--mut); font-size:12px; white-space:nowrap; min-width:150px; text-align:right; }
+  .pill { font-size:11px; color:var(--mut); border:1px solid var(--line); border-radius:10px; padding:1px 8px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:10px 0; }
+  legend { color:var(--mut); font-size:12px; padding:0 6px; }
+  #log { background:#0a0c10; border:1px solid var(--line); border-radius:6px; padding:10px; font:12px/1.5 ui-monospace,Consolas,monospace; height:220px; overflow:auto; white-space:pre-wrap; }
+  .outs code { color:var(--acc); word-break:break-all; }
+  .mem { display:flex; gap:20px; }
+  .mem > div { flex:1; min-width:0; }
+  .mem h3 { font-size:12px; color:var(--mut); margin:0 0 6px; font-weight:600; }
+  .mem-list { border:1px solid var(--line); border-radius:6px; max-height:150px; overflow:auto; }
+  .mem-row { display:flex; align-items:center; gap:8px; padding:6px 8px; border-bottom:1px solid var(--line); font-size:12px; }
+  .mem-row:last-child { border-bottom:0; }
+  .mem-row:hover { background:#0c0f13; }
+  .mem-row .grow { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mem-row .sub2 { color:var(--mut); }
+  .mem-empty { padding:10px; color:var(--mut); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Blueprint Packager</h1>
+  <span class="sub">预置蓝图定制打包 · 多源 git 聚合 · 只换 blueprints/user，其余与 cancong 一致</span>
+</header>
+<main>
+
+  <section class="step" id="s0">
+    <h2><span class="n">★</span> 预设 / 历史（记忆，可复用再打包）</h2>
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="presetName" placeholder="给当前配置起个名，例如「acme 标准配置」" />
+      <button class="btn small" id="savePreset">保存当前为预设</button>
+    </div>
+    <div class="mem">
+      <div>
+        <h3>预设</h3>
+        <div class="mem-list" id="presetList"><div class="mem-empty">暂无预设</div></div>
+      </div>
+      <div>
+        <h3>构建历史 <button class="btn ghost small" id="clearHistory" style="float:right;padding:2px 8px">清空</button></h3>
+        <div class="mem-list" id="historyList"><div class="mem-empty">暂无历史</div></div>
+      </div>
+    </div>
+    <div class="hint" id="s0msg"></div>
+  </section>
+
+  <section class="step" id="s1">
+    <h2><span class="n">1</span> 蓝图源（可多个 git 库，分支/标签 + 子目录级）</h2>
+    <div id="sources"></div>
+    <div class="inline">
+      <button class="btn ghost small" id="addSource">＋ 添加源</button>
+      <span class="hint" id="selCount">已选 0 个蓝图</span>
+    </div>
+    <div class="err" id="s1err"></div>
+  </section>
+
+  <section class="step" id="s2">
+    <h2><span class="n">2</span> 基础包 & 输出</h2>
+    <div class="inline">
+      <label><input type="checkbox" id="pWin" checked /> Windows 便携 exe（with-linux 变体自动带一致的 Linux 种子）</label>
+      <label style="margin-left:auto">冲突策略
+        <select id="collision" style="width:auto">
+          <option value="reject">拒绝并提示（推荐）</option>
+          <option value="prefix">按源加前缀自动改名</option>
+        </select>
+      </label>
+    </div>
+
+    <fieldset id="fWin">
+      <legend>基础便携 exe（发布的 cancong 便携 exe；偏移保头，图标/品牌沿用它。with-linux 变体内嵌的 Linux 部署包会自动同步同一批蓝图）</legend>
+      <div class="row"><input type="text" id="baseWin" placeholder="本地 .exe 路径" /><button class="btn ghost small pick" data-target="baseWin" data-ext="exe">浏览</button><button class="btn ghost small dl" data-plat="win">下载</button></div>
+      <div class="row" style="margin-top:8px">
+        <div><label>基础包发布库 baseRepo（用「下载」按钮时必填）</label><input type="text" id="baseRepo" placeholder="acme/cancong-releases" /></div>
+        <div><label>release tag（用「下载」按钮时必填）</label><input type="text" id="baseTag" placeholder="v0.0.1" /></div>
+        <div><label>PAT（私有库必填）</label><input type="password" id="baseToken" placeholder="留空=公开库" /></div>
+      </div>
+      <div class="hint">已在上面「本地 .exe 路径」直接填/浏览基础 exe 的，这两项可留空。私有库需填 PAT（仅本次下载用、不落盘）。</div>
+      <div class="dlbar" id="dlbar"><div class="track"><div class="fill" id="dlbarFill"></div></div><span class="pct" id="dlbarText"></span></div>
+    </fieldset>
+
+    <fieldset id="fBundled">
+      <legend>基础包内已有蓝图（默认保留，可取消）</legend>
+      <div class="inline">
+        <button class="btn ghost small" id="inspectBase" type="button">识别包内蓝图</button>
+        <span class="hint" id="bundledStatus">填好上面的基础 exe 后点「识别」——识别到的蓝图默认全部勾选并随成品保留；取消勾选即从成品剔除。不识别则本次重封会丢弃基础包自带蓝图。</span>
+      </div>
+      <div class="checks" id="bundledChecks" style="display:none"></div>
+    </fieldset>
+
+    <div class="row">
+      <div><label>组织标识（进成品文件名）</label><input type="text" id="label" placeholder="acme" /></div>
+      <div><label>版本号（留空则从基础 exe 名解析）</label><input type="text" id="version" placeholder="可选" /></div>
+    </div>
+    <label>输出目录</label>
+    <div class="row"><input type="text" id="outDir" placeholder="成品输出目录" /><button class="btn ghost small pick" data-target="outDir" data-dir="1">浏览</button></div>
+
+    <fieldset>
+      <legend>环境变量（可选，随成品 .env 预置；按机密处理，不存进预设/历史）</legend>
+      <div id="envRows"></div>
+      <div class="inline" style="margin-top:6px">
+        <button class="btn ghost small" id="addEnvVar" type="button">＋ 添加变量</button>
+        <span class="hint">全新安装的默认环境变量，例：CLAUDE_BIN、HARNESS_PORT、HTTPS_PROXY</span>
+      </div>
+    </fieldset>
+
+    <div style="margin-top:12px" class="inline">
+      <button class="btn" id="build">开始构建</button>
+      <span class="hint" id="buildHint"></span>
+    </div>
+    <div class="err" id="s2err"></div>
+  </section>
+
+  <section class="step" id="s3" style="display:none">
+    <h2>构建进度</h2>
+    <div id="log"></div>
+    <div class="outs" id="outs" style="margin-top:10px"></div>
+  </section>
+
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "name": "blueprint-packager",
+  "version": "1.0.0",
+  "private": true,
+  "description": "通用 cancong 便携 exe 蓝图重封器：多源 git 聚合预置蓝图，注入已发布的 cancong 便携 exe / Linux tar.gz，产出与 cancong 一致、仅蓝图不同的成品。",
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "start:web": "node server.js",
+    "test": "node --test",
+    "dist": "electron-builder --win"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "tar-stream": "^2.2.0"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}

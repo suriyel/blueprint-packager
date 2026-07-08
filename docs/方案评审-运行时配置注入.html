@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>蓝图打包器 · 种子注入方案（定稿）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,400..700&family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --ink:#e9e4d6; --ink-dim:#a7a08c; --ink-faint:#6f6a5a;
+    --bg:#12140f; --bg2:#181b14; --panel:#1d211a; --panel2:#232820;
+    --line:#33392c; --line-bright:#4a5240;
+    --amber:#e6a338; --amber-soft:#f0c98a;
+    --cyan:#63b6c6; --cyan-soft:#a7dbe4;
+    --add:#8fbf6e; --del:#d8724e; --chg:#e6a338;
+    --font-d:'Fraunces',serif; --font-b:'Archivo',sans-serif; --font-m:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--font-b);
+    line-height:1.6; font-size:16px; overflow-x:hidden;
+    background-image:
+      linear-gradient(var(--line) 1px,transparent 1px),
+      linear-gradient(90deg,var(--line) 1px,transparent 1px);
+    background-size:34px 34px; background-position:center top;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:radial-gradient(ellipse 80% 60% at 50% -10%, rgba(230,163,56,.10), transparent 60%),
+               radial-gradient(ellipse 70% 50% at 90% 110%, rgba(99,182,198,.08), transparent 60%),
+               linear-gradient(180deg, rgba(18,20,15,.72), rgba(18,20,15,.94));
+  }
+  .wrap{position:relative; z-index:1; max-width:1080px; margin:0 auto; padding:0 24px 120px}
+
+  header{padding:88px 0 40px; border-bottom:1px solid var(--line-bright); position:relative}
+  .kicker{font-family:var(--font-m); font-size:12px; letter-spacing:.32em; text-transform:uppercase;
+    color:var(--amber); display:flex; align-items:center; gap:12px; margin-bottom:26px}
+  .kicker::before{content:""; width:34px; height:1px; background:var(--amber)}
+  h1{font-family:var(--font-d); font-weight:500; font-size:clamp(38px,6.4vw,74px); line-height:1.02;
+    letter-spacing:-.015em; margin-bottom:8px}
+  h1 em{font-style:italic; color:var(--amber-soft); font-weight:400}
+  .sub{font-size:clamp(16px,2vw,20px); color:var(--ink-dim); max-width:62ch; margin-top:20px}
+  .meta{display:flex; flex-wrap:wrap; gap:10px; margin-top:34px; font-family:var(--font-m); font-size:12.5px}
+  .tag{border:1px solid var(--line-bright); padding:7px 13px; border-radius:2px; color:var(--ink-dim);
+    display:flex; align-items:center; gap:8px}
+  .tag b{color:var(--ink)}
+  .dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+  .dot.g{background:var(--add);box-shadow:0 0 10px var(--add)}
+  .dot.a{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+
+  section{padding:72px 0 8px; border-bottom:1px solid var(--line); position:relative}
+  .sec-no{font-family:var(--font-m); font-size:13px; color:var(--cyan); letter-spacing:.2em; margin-bottom:14px}
+  h2{font-family:var(--font-d); font-weight:500; font-size:clamp(27px,3.6vw,40px); letter-spacing:-.01em; line-height:1.1}
+  h2 .accent{color:var(--amber)}
+  .lead{color:var(--ink-dim); max-width:68ch; margin-top:16px; font-size:16.5px}
+  h3{font-family:var(--font-b); font-weight:700; font-size:18px; margin:34px 0 12px; letter-spacing:.01em}
+  p{margin:12px 0; color:#d8d2c2}
+  strong{color:#fff}
+  a{color:var(--cyan)}
+
+  .verdict{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:34px}
+  .vc{background:linear-gradient(160deg,var(--panel),var(--bg2)); border:1px solid var(--line-bright);
+    border-radius:5px; padding:22px 20px; position:relative; overflow:hidden}
+  .vc::after{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--amber)}
+  .vc.ok::after{background:var(--add)} .vc.dep::after{background:var(--cyan)}
+  .vc .h{font-family:var(--font-m); font-size:11.5px; letter-spacing:.16em; text-transform:uppercase;
+    color:var(--ink-faint); margin-bottom:10px}
+  .vc .v{font-size:15px; font-weight:600; color:#fff; line-height:1.35}
+  .vc .n{font-size:13.5px; color:var(--ink-dim); margin-top:8px}
+  .badge{display:inline-block; font-family:var(--font-m); font-size:11px; font-weight:700; letter-spacing:.05em;
+    padding:3px 8px; border-radius:3px; vertical-align:middle}
+  .b-ok{background:rgba(143,191,110,.16); color:var(--add); border:1px solid rgba(143,191,110,.4)}
+  .b-dep{background:rgba(99,182,198,.14); color:var(--cyan); border:1px solid rgba(99,182,198,.4)}
+
+  .cap{background:var(--panel); border:1px solid var(--line-bright); border-radius:6px; margin-top:22px; overflow:hidden}
+  .cap-head{display:flex; align-items:baseline; gap:14px; padding:20px 24px; background:linear-gradient(90deg,var(--panel2),transparent);
+    border-bottom:1px solid var(--line)}
+  .cap-id{font-family:var(--font-m); font-weight:700; font-size:14px; color:var(--amber);
+    border:1px solid var(--amber); border-radius:4px; padding:3px 9px; flex:none}
+  .cap-t{font-family:var(--font-b); font-weight:700; font-size:19px}
+  .cap-body{padding:6px 24px 24px}
+  .kv{display:grid; grid-template-columns:130px 1fr; gap:6px 18px; margin:16px 0; font-size:14.5px}
+  .kv .k{font-family:var(--font-m); font-size:12.5px; color:var(--cyan); padding-top:2px; letter-spacing:.02em}
+  .kv .val{color:#d8d2c2}
+  .pill{display:inline-block; font-family:var(--font-m); font-size:12px; background:var(--bg2);
+    border:1px solid var(--line-bright); padding:2px 7px; border-radius:3px; color:var(--amber-soft)}
+
+  pre{background:#0d0f0b; border:1px solid var(--line-bright); border-radius:6px; padding:18px 20px;
+    overflow-x:auto; font-family:var(--font-m); font-size:13px; line-height:1.72; margin:16px 0; color:#cfd6c2}
+  pre .c{color:var(--ink-faint); font-style:italic}
+  pre .s{color:var(--cyan-soft)}
+  pre .k{color:var(--amber)}
+  pre .fn{color:var(--amber-soft)}
+  pre .add{color:var(--add)} pre .del{color:var(--del)} pre .chg{color:var(--chg)}
+  .cap-label{font-family:var(--font-m); font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--ink-faint); margin:22px 0 -6px}
+
+  .flow{display:flex; flex-direction:column; gap:0; margin-top:26px}
+  .step{display:grid; grid-template-columns:44px 1fr; gap:20px; padding:18px 0; position:relative}
+  .step:not(:last-child)::before{content:""; position:absolute; left:21px; top:44px; bottom:-18px; width:1px;
+    background:linear-gradient(var(--line-bright),transparent)}
+  .step .num{width:44px; height:44px; border-radius:50%; border:1px solid var(--amber);
+    display:flex; align-items:center; justify-content:center; font-family:var(--font-m); font-weight:700;
+    color:var(--amber); background:var(--bg); flex:none; font-size:15px}
+  .step .st{font-weight:700; font-size:16.5px; margin-bottom:4px}
+  .step .sd{color:var(--ink-dim); font-size:14.5px}
+  .step .sd code{font-family:var(--font-m); font-size:12.5px; background:var(--bg2); padding:1px 6px;
+    border-radius:3px; color:var(--amber-soft); border:1px solid var(--line)}
+
+  .diff{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:26px}
+  .diff-col{background:var(--panel); border:1px solid var(--line-bright); border-radius:6px; overflow:hidden}
+  .diff-col .dh{padding:14px 18px; border-bottom:1px solid var(--line); font-family:var(--font-m); font-size:13px;
+    display:flex; justify-content:space-between; align-items:center}
+  .diff-col.first .dh{background:linear-gradient(90deg,rgba(99,182,198,.12),transparent)}
+  .diff-col.second .dh{background:linear-gradient(90deg,rgba(230,163,56,.14),transparent)}
+  .dh .lbl{font-weight:700; letter-spacing:.04em}
+  .dh .n{color:var(--ink-faint)}
+  .diff-col pre{margin:0; border:0; border-radius:0; background:transparent; font-size:12.2px}
+  .tl{display:block; padding-left:1.4em; text-indent:-1.4em; white-space:pre}
+  .tl.same{color:#b7b3a3} .tl.chg{color:var(--chg)} .tl.add{color:var(--add)} .tl.del{color:var(--del)}
+  .tl .mk{display:inline-block; width:1.2em; font-weight:700}
+  .legend{display:flex; gap:20px; flex-wrap:wrap; margin-top:16px; font-family:var(--font-m); font-size:12.5px}
+  .legend span{display:flex; align-items:center; gap:7px; color:var(--ink-dim)}
+  .sw{width:12px;height:12px;border-radius:2px;display:inline-block}
+
+  .note{border-left:3px solid var(--cyan); background:linear-gradient(90deg,rgba(99,182,198,.08),transparent);
+    padding:16px 20px; border-radius:0 5px 5px 0; margin:24px 0; font-size:14.5px; color:#d3cec0}
+  .note.warn{border-color:var(--del); background:linear-gradient(90deg,rgba(216,114,78,.09),transparent)}
+  .note.scope{border-color:var(--amber); background:linear-gradient(90deg,rgba(230,163,56,.10),transparent)}
+  .note .nt{font-family:var(--font-m); font-size:11.5px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--cyan); margin-bottom:6px; font-weight:700}
+  .note.warn .nt{color:var(--del)} .note.scope .nt{color:var(--amber)}
+  .note code{font-family:var(--font-m); font-size:12.2px; background:var(--bg2); padding:1px 6px; border-radius:3px;
+    color:var(--amber-soft); border:1px solid var(--line)}
+
+  table{width:100%; border-collapse:collapse; margin-top:24px; font-size:14.5px}
+  th,td{text-align:left; padding:13px 16px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{font-family:var(--font-m); font-size:11.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-faint); font-weight:500}
+  td:first-child{font-weight:600; color:#fff; width:30%}
+
+  .split{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:22px}
+  .box{background:var(--panel); border:1px solid var(--line-bright); border-radius:6px; padding:20px 22px}
+  .box.mine{border-color:rgba(143,191,110,.4)}
+  .box.theirs{border-color:rgba(99,182,198,.4)}
+  .box .bh{font-family:var(--font-m); font-size:12px; letter-spacing:.1em; text-transform:uppercase; margin-bottom:12px; font-weight:700}
+  .box.mine .bh{color:var(--add)} .box.theirs .bh{color:var(--cyan)}
+  .box ul{list-style:none; padding:0}
+  .box li{padding:8px 0 8px 20px; position:relative; font-size:14.5px; color:#d8d2c2; border-bottom:1px dashed var(--line)}
+  .box li:last-child{border-bottom:0}
+  .box li::before{content:"▸"; position:absolute; left:0; color:var(--amber)}
+
+  footer{padding:56px 0 0; color:var(--ink-faint); font-size:13.5px; font-family:var(--font-m); text-align:center}
+
+  .rv{opacity:0; transform:translateY(22px); animation:rise .7s cubic-bezier(.2,.7,.2,1) forwards}
+  @keyframes rise{to{opacity:1; transform:none}}
+  header .kicker{animation:rise .6s 0s both cubic-bezier(.2,.7,.2,1)}
+  header h1{animation:rise .8s .08s both cubic-bezier(.2,.7,.2,1)}
+  header .sub{animation:rise .8s .18s both cubic-bezier(.2,.7,.2,1)}
+  header .meta{animation:rise .8s .28s both cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:860px){ .verdict,.diff,.split{grid-template-columns:1fr} .kv{grid-template-columns:1fr} .kv .k{padding-top:10px} td:first-child{width:auto} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="kicker">blueprint-packager · 方案定稿 · seed-only</div>
+    <h1>种子注入方案<br><em>环境变量</em> 与 <em>蓝图来源绑定</em></h1>
+    <p class="sub">打包器只做一件事：把该进「种子」的东西正确放进种子。运行时怎么用，是 cancong 的事——本方案只在种子侧落地，并给 cancong 列一份最小契约。</p>
+    <div class="meta">
+      <span class="tag"><span class="dot a"></span>日期 <b>2026-07-04</b></span>
+      <span class="tag"><span class="dot g"></span>Q1 来源 <b>审计记录（现状）</b></span>
+      <span class="tag"><span class="dot g"></span>Q2 环境变量 <b>种子 .env · 全新安装</b></span>
+      <span class="tag">范围 <b>只产种子 · 不管已装实例</b></span>
+    </div>
+  </header>
+
+  <!-- 00 组织原则 -->
+  <section class="rv">
+    <div class="sec-no">00 / 组织原则</div>
+    <h2>打包器只产<span class="accent">种子</span>，运行时归 cancong</h2>
+    <p class="lead">经核实 cancong 源码：成品里的 <span class="pill">blueprints/user</span>（种子）与运行时读写的 <span class="pill">&lt;数据目录&gt;/blueprints/user</span> 是<strong>两个不同目录</strong>；cancong 启动时按「目标不存在才拷」把种子播种过去（<span class="pill">electron/main.js ensureDataDir()</span>）。因此——</p>
+    <div class="note scope">
+      <div class="nt">范围纪律（见 CLAUDE.md）</div>
+      本项目<strong>只针对 cancong 打包/构建态——产出种子；不管已经安装好的 cancong 实例</strong>。打包只有<strong>一种产物状态 = 种子</strong>；「在位更新 / 给已装实例推更新 / 运行时同步」全是 cancong 的事，<strong>不属本项目、不做</strong>。两个功能都收敛成一句话：<strong>往种子里放什么</strong>。
+    </div>
+    <div class="verdict">
+      <div class="vc ok">
+        <div class="h">打包器侧（本项目）</div>
+        <div class="v"><span class="badge b-ok">今日可落地</span> 只改「生成种子」</div>
+        <div class="n">种子里加一个 <code style="font-family:var(--font-m);font-size:12px">.env</code>（Q2）；来源记录 <code style="font-family:var(--font-m);font-size:12px">.provenance.json</code>（Q1）已是现状。Win 保头逐字节一致。</div>
+      </div>
+      <div class="vc ok">
+        <div class="h">Q1 来源记录</div>
+        <div class="v"><span class="badge b-ok">审计 · 零新机制</span></div>
+        <div class="n">种子里记「来源库/ref/sha」作可复现锁——纯打包关注。<strong>不</strong>做给已装实例更新的机制。</div>
+      </div>
+      <div class="vc dep">
+        <div class="h">Q2 唯一 cancong 触点</div>
+        <div class="v"><span class="badge b-dep">全新安装</span> 播种 .env</div>
+        <div class="n">全新安装首次播种时把 <code style="font-family:var(--font-m);font-size:12px">.env</code> 一并拷到数据目录（同现有 blueprints/user 播种路径）。<strong>不涉及已装实例。</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 两个功能落到种子 -->
+  <section class="rv">
+    <div class="sec-no">01 / 落到种子</div>
+    <h2>两个功能，都只是<span class="accent">往种子里放什么</span></h2>
+
+    <!-- Q1 -->
+    <div class="cap">
+      <div class="cap-head"><span class="cap-id">Q1 · 审计</span><span class="cap-t">蓝图来源记录 —— 可复现锁（已是现状）</span></div>
+      <div class="cap-body">
+        <p>大白话：打包器注入蓝图时，把每个蓝图<strong>「来自哪个库、哪个子目录、哪个版本」</strong>记进种子里的 <span class="pill">.provenance.json</span>，作为<strong>构建审计 / 可复现锁</strong>（类似 <span class="pill">package-lock.json</span>）。<strong>这已是现状</strong>——只做小的可读性增强（每蓝图补结构化坐标）。</p>
+        <div class="kv">
+          <span class="k">文件</span><span class="val"><span class="pill">blueprints/user/.provenance.json</span>（种子内，已随成品发货）</span>
+          <span class="k">记什么</span><span class="val">每源 <span class="pill">{repo, ref, sha, subdir}</span>；每蓝图来源 + sha（增强：补结构化 <span class="pill">{repo, ref, subdir}</span>，免解析 label 字符串）</span>
+          <span class="k">用途</span><span class="val">溯源 / 可复现（据此可精确重打同一份种子）——<strong>纯打包关注</strong></span>
+          <span class="k">不做</span><span class="val">不含「给已安装实例更新」的任何机制（范围外）</span>
+        </div>
+        <div class="cap-label">种子里的 .provenance.json</div>
+<pre><span class="fn">{</span>
+  <span class="k">"generatedAt"</span>: <span class="s">"2026-07-04T09:00:00Z"</span>,
+  <span class="k">"label"</span>: <span class="s">"acme"</span>,
+  <span class="k">"sources"</span>: [
+    <span class="fn">{</span> <span class="k">"repo"</span>:<span class="s">"acme/bp-lib"</span>, <span class="k">"ref"</span>:<span class="s">"main"</span>, <span class="k">"sha"</span>:<span class="s">"a1b2c3d…"</span>, <span class="k">"subdir"</span>:<span class="s">"blueprints"</span> <span class="fn">}</span>
+  ],
+  <span class="k">"blueprints"</span>: <span class="fn">{</span>
+    <span class="k">"design-assistant"</span>: <span class="fn">{</span> <span class="k">"source"</span>:<span class="s">"acme/bp-lib@main"</span>, <span class="k">"sha"</span>:<span class="s">"a1b2c3d…"</span>,
+      <span class="k">"repo"</span>:<span class="s">"acme/bp-lib"</span>, <span class="k">"ref"</span>:<span class="s">"main"</span>, <span class="k">"subdir"</span>:<span class="s">"blueprints"</span> <span class="fn">}</span>
+  <span class="fn">}</span>
+<span class="fn">}</span></pre>
+      </div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="cap">
+      <div class="cap-head"><span class="cap-id">Q2 · 放法一</span><span class="cap-t">环境变量预置 —— 种子里放一个 .env</span></div>
+      <div class="cap-body">
+        <p>大白话：打包前在向导里填几项默认设置（例如 <code style="font-family:var(--font-m);font-size:12px;color:var(--amber-soft)">CLAUDE_BIN</code>、默认端口、公司代理），打包器把它们写成成品里的一个 <span class="pill">.env</span> 默认配置文件。cancong 本来就用 <span class="pill">dotenv</span> 读 <span class="pill">.env</span>，天然契合。</p>
+        <div class="kv">
+          <span class="k">文件</span><span class="val">种子内成品根级 <span class="pill">.env</span>（与 blueprints 同层的种子，非蓝图目录内）</span>
+          <span class="k">作用域</span><span class="val">整包全局（一套默认，随成品走）</span>
+          <span class="k">机密</span><span class="val">按机密：<strong>不</strong>写进预设/历史（复用 <span class="pill">stripTokens</span> 口径）；仅打包时写进种子 .env（明文，运行时可读的必要代价）</span>
+          <span class="k">边界契合</span><span class="val">.env 按 cancong 规矩<strong>只放非凭据项</strong>（程序路径/端口），正好不碰「打包不动凭据」红线</span>
+        </div>
+        <div class="cap-label">种子里的 .env（示例）</div>
+<pre><span class="c"># 组织默认（打包时写入；用户可改本文件后重启）</span>
+<span class="k">CLAUDE_BIN</span>=<span class="s">D:\tools\claude.exe</span>
+<span class="k">HARNESS_PORT</span>=<span class="s">5300</span>
+<span class="k">HTTPS_PROXY</span>=<span class="s">http://proxy.acme:8080</span></pre>
+        <div class="note">
+          <div class="nt">优先级（cancong 现状，天然满足）</div>
+          UI「Env 面板」(<span class="pill">profiles.json</span>) &gt; <span class="pill">.env</span> &gt; 默认。种子 .env 是「默认值」层——用户/运维仍可在面板或本机 env 覆盖，不锁死。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 交互流程 -->
+  <section class="rv">
+    <div class="sec-no">02 / 打包器交互</div>
+    <h2>向导只多一处：<span class="accent">环境变量输入</span></h2>
+    <div class="flow">
+      <div class="step"><div class="num">1</div><div><div class="st">选源 · 选蓝图</div><div class="sd">填 <code>repo</code>/<code>ref</code>/<code>subdir</code>（可多源）→ 载入 → 勾选。与现状一致。</div></div></div>
+      <div class="step"><div class="num">2</div><div><div class="st">填环境变量（新增 UI）</div><div class="sd">第 ② 步底部新增区，若干 <code>KEY = VALUE</code> 行；值密码框、可切显示。全局、按机密——每次现填，不从预设/历史回填。</div></div></div>
+      <div class="step"><div class="num">3</div><div><div class="st">构建</div><div class="sd"><code>POST /api/build</code> 携 <code>env</code>（仅 build 请求带，镜像 token 门控）。预设/历史不含 env。</div></div></div>
+      <div class="step"><div class="num">4</div><div><div class="st">生成种子</div><div class="sd">聚合蓝图 + 写增强版 <code>.provenance.json</code>（Q1 坐标）+ 写 <code>.env</code>（Q2）→ 组成种子。</div></div></div>
+      <div class="step"><div class="num">5</div><div><div class="st">封成品</div><div class="sd">Win 偏移保头 / Linux tar 直通，把种子注入成品。头逐字节不变。</div></div></div>
+    </div>
+  </section>
+
+  <!-- 03 种子结构 -->
+  <section class="rv">
+    <div class="sec-no">03 / 种子结构</div>
+    <h2>打包器写进成品的<span class="accent">种子</span></h2>
+    <p class="lead">相对现状只多两处：成品根级 <span class="pill">.env</span>（Q2）、以及 <span class="pill">.provenance.json</span> 的结构化增强（Q1，位置不变）。</p>
+<pre><span class="fn">resources/</span>                        <span class="c">(Win；Linux 为归档顶层)</span>
+├── <span class="add">.env</span>                          <span class="c">◀ 新增 · Q2 · 组织默认环境变量</span>
+└── <span class="fn">blueprints/user/</span>
+    ├── <span class="k">design-assistant/</span>          <span class="c">蓝图 · 来自 acme/bp-lib@main</span>
+    ├── <span class="k">code-reviewer/</span>
+    └── <span class="chg">.provenance.json</span>          <span class="c">◀ 增强 v2 · Q1 · 来源坐标</span></pre>
+  </section>
+
+  <!-- 04 首次 vs 二次 -->
+  <section class="rv">
+    <div class="sec-no">04 / 两份种子</div>
+    <h2>首次 <span class="accent">vs</span> 二次打包 —— <span class="accent">种子</span>的差异</h2>
+    <p class="lead">这里比的是<strong>打包器产出的两份种子</strong>。场景：两次之间源分支 <span class="pill">main</span> 前进（<span style="color:var(--del)">a1b2c3</span>→<span style="color:var(--add)">f9e8d7</span>），<code style="font-family:var(--font-m);font-size:12px;color:var(--amber-soft)">design-assistant</code> 内容更新；env 里新增 <code style="font-family:var(--font-m);font-size:12px;color:var(--amber-soft)">LOG_LEVEL</code>。</p>
+    <div class="legend">
+      <span><span class="sw" style="background:#b7b3a3"></span>未变</span>
+      <span><span class="sw" style="background:var(--chg)"></span>变化</span>
+      <span><span class="sw" style="background:var(--add)"></span>新增</span>
+    </div>
+    <div class="diff">
+      <div class="diff-col first">
+        <div class="dh"><span class="lbl">① 第一次打包的种子</span></div>
+<pre><span class="tl same"><span class="mk"> </span>resources/</span><span class="tl same"><span class="mk"> </span>├─ .env</span><span class="tl same"><span class="mk"> </span>│    CLAUDE_BIN, HARNESS_PORT</span><span class="tl same"><span class="mk"> </span>└─ blueprints/user/</span><span class="tl same"><span class="mk"> </span>   ├─ design-assistant/  ← a1b2c3</span><span class="tl same"><span class="mk"> </span>   ├─ code-reviewer/     ← a1b2c3</span><span class="tl same"><span class="mk"> </span>   └─ .provenance.json</span><span class="tl same"><span class="mk"> </span>        bp[*].sha = a1b2c3</span></pre>
+      </div>
+      <div class="diff-col second">
+        <div class="dh"><span class="lbl">② 第二次打包的种子</span></div>
+<pre><span class="tl same"><span class="mk"> </span>resources/</span><span class="tl chg"><span class="mk">~</span>├─ .env</span><span class="tl same"><span class="mk"> </span>│    CLAUDE_BIN, HARNESS_PORT</span><span class="tl add"><span class="mk">+</span>│    LOG_LEVEL=debug   ← 新增</span><span class="tl same"><span class="mk"> </span>└─ blueprints/user/</span><span class="tl chg"><span class="mk">~</span>   ├─ design-assistant/  ← f9e8d7 内容更新</span><span class="tl chg"><span class="mk">~</span>   ├─ code-reviewer/     ← f9e8d7 重拉</span><span class="tl chg"><span class="mk">~</span>   └─ .provenance.json</span><span class="tl chg"><span class="mk">~</span>        bp[*].sha = f9e8d7</span></pre>
+      </div>
+    </div>
+    <div class="note scope">
+      <div class="nt">这是两份种子的差异，仅此而已</div>
+      上面比的是打包器产出的两份<strong>种子</strong>。至于装到用户机、或更新已装实例，<strong>不属本项目</strong>（见 CLAUDE.md 范围原则）。<code>.provenance.json</code> 里 sha 的变化只是<strong>审计记录</strong>——让你能追溯「这份种子基于哪个源版本」。
+    </div>
+  </section>
+
+  <!-- 05 分工 -->
+  <section class="rv">
+    <div class="sec-no">05 / 分工</div>
+    <h2>打包器做什么 · <span class="accent">唯一</span>的 cancong 触点</h2>
+    <div class="split">
+      <div class="box mine">
+        <div class="bh">■ 打包器（本项目 · 只产种子）</div>
+        <ul>
+          <li>UI 加环境变量键值输入（按机密，不落预设/历史）</li>
+          <li>构建时在种子写成品根级 <span class="pill">.env</span>（Q2）</li>
+          <li>Win/Linux 重封时把 .env 一并注入种子（现只碰 blueprints/user，扩到根级一个文件）</li>
+          <li><span class="pill">.provenance.json</span> 记来源坐标做审计（Q1，已是现状 + 小增强）</li>
+        </ul>
+      </div>
+      <div class="box theirs">
+        <div class="bh">◆ cancong（唯一触点 · 全新安装路径）</div>
+        <ul>
+          <li><b>仅一件事：</b>全新安装<strong>首次播种</strong>时，把成品里的 <span class="pill">.env</span> 也拷到数据目录——和它现在拷 <span class="pill">blueprints/user</span> 同一条路径（<span class="pill">ensureDataDir()</span> + linux <span class="pill">bootstrap.sh</span> 各加一段）。dotenv 从数据目录读。</li>
+          <li>这属「全新安装」生命周期，<strong>不涉及已安装实例的更新</strong>——与范围原则一致。</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note scope">
+      <div class="nt">Q1 无需 cancong 配合</div>
+      来源记录是种子里的一份审计文件，打包器写完即完；<strong>不需要 cancong 读它、也不驱动任何更新</strong>。「给已安装实例按坐标更新」已随范围收敛<strong>移出本方案</strong>。
+    </div>
+  </section>
+
+  <!-- 06 边界 -->
+  <section class="rv">
+    <div class="sec-no">06 / 边界与风险</div>
+    <h2>边界 · 依赖 · <span class="accent">风险</span></h2>
+    <table>
+      <thead><tr><th>项</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>范围：不管已装实例</td><td>本项目只产种子；在位更新 / 给已装实例推更新一律不做（见 CLAUDE.md）。Q1 仅审计、Q2 仅全新安装</td></tr>
+        <tr><td>Q2 唯一 cancong 触点</td><td>env 在全新安装生效，需 cancong 首次播种时一并拷 .env（同现有 blueprints/user 播种路径）。属全新安装、非更新已装实例</td></tr>
+        <tr><td>种子 .env 明文</td><td>只放非凭据项（程序路径/端口），按 .env 既定规矩；契约文档提示成品按内部件分发</td></tr>
+        <tr><td>.env 位置扩面</td><td>打包器注入面从「仅 blueprints/user」扩到「成品根级 + blueprints/user」，repack-win/inject-linux 小改</td></tr>
+        <tr><td>不碰凭据/设置</td><td>打包器红线：不写 profiles.json、不改品牌/默认凭据。env 只走 .env 层</td></tr>
+        <tr><td>测试</td><td>新增 <span class="pill">node --test</span>（零依赖）覆盖 .env 生成 / env 键校验；provenance 审计字段经手验</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <footer>blueprint-packager · 种子注入方案（定稿）· Q1=审计记录 · Q2=种子 .env · 只产种子，不管已装实例</footer>
+</div>
+<script>
+  const io = new IntersectionObserver((es)=>{ es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add('rv'); io.unobserve(e.target);} }); },{threshold:.08});
+  document.querySelectorAll('section').forEach((s)=>{ s.classList.remove('rv'); s.style.opacity='0'; io.observe(s); s.addEventListener('animationstart',()=>{s.style.opacity=''}); });
+</script>
+</body>
+</html>

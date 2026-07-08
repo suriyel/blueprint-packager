@@ -1,0 +1,670 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blueprint Packager 项目能力、输入、流程与输出说明</title>
+<style>
+  :root {
+    --ink: #18202a;
+    --muted: #607086;
+    --paper: #f7f4ee;
+    --panel: #ffffff;
+    --line: #d9dee7;
+    --navy: #26364b;
+    --blue: #2f6f9f;
+    --green: #267b63;
+    --amber: #b66b1a;
+    --red: #aa3f45;
+    --soft-blue: #e9f2f8;
+    --soft-green: #e8f3ee;
+    --soft-amber: #fbefd9;
+    --soft-red: #f8e8e8;
+    --shadow: 0 18px 50px rgba(38, 54, 75, .13);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: var(--paper);
+    font: 15px/1.68 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+  }
+  a { color: inherit; }
+  .hero {
+    min-height: 58vh;
+    display: grid;
+    align-items: end;
+    background:
+      linear-gradient(0deg, rgba(24, 32, 42, .82), rgba(24, 32, 42, .28)),
+      linear-gradient(135deg, #26364b 0%, #2f6f9f 42%, #267b63 100%);
+    color: #fff;
+    padding: 56px 28px 38px;
+  }
+  .hero-inner { width: min(1120px, 100%); margin: 0 auto; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #dcebf4;
+    font-size: 13px;
+    letter-spacing: .02em;
+    margin-bottom: 18px;
+  }
+  .eyebrow::before {
+    content: "";
+    width: 34px;
+    height: 2px;
+    background: #f2c36b;
+  }
+  h1 {
+    font-size: clamp(34px, 6vw, 66px);
+    line-height: 1.02;
+    letter-spacing: 0;
+    max-width: 920px;
+    margin: 0 0 20px;
+  }
+  .lead {
+    max-width: 860px;
+    margin: 0;
+    color: #e8eef4;
+    font-size: 18px;
+  }
+  .hero-points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .hero-point {
+    border: 1px solid rgba(255,255,255,.22);
+    background: rgba(255,255,255,.10);
+    padding: 14px 16px;
+    min-height: 92px;
+  }
+  .hero-point b { display: block; margin-bottom: 4px; }
+  .hero-point span { color: #dbe6ee; font-size: 13px; }
+  main { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+  .toc {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 18px 0 6px;
+    position: sticky;
+    top: 0;
+    background: rgba(247, 244, 238, .94);
+    backdrop-filter: blur(10px);
+    z-index: 5;
+  }
+  .toc a {
+    text-decoration: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+  section { padding: 44px 0 8px; }
+  .section-title {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 18px;
+  }
+  h2 {
+    margin: 0;
+    color: var(--navy);
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: 0;
+  }
+  .section-note {
+    color: var(--muted);
+    max-width: 520px;
+    margin: 0;
+    font-size: 14px;
+  }
+  .grid { display: grid; gap: 16px; }
+  .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 20px;
+  }
+  .card h3 {
+    margin: 0 0 10px;
+    color: var(--navy);
+    font-size: 18px;
+    line-height: 1.25;
+  }
+  .card p { margin: 0; color: var(--muted); }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 2px 9px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--navy);
+    background: var(--soft-blue);
+    border: 1px solid #c7ddec;
+  }
+  .tag.green { background: var(--soft-green); border-color: #c6dfd3; }
+  .tag.amber { background: var(--soft-amber); border-color: #ead39d; }
+  .tag.red { background: var(--soft-red); border-color: #ebc5c5; }
+  .capability-list {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .capability {
+    background: var(--panel);
+    border-top: 4px solid var(--blue);
+    padding: 16px;
+    min-height: 190px;
+    box-shadow: 0 8px 22px rgba(38, 54, 75, .08);
+  }
+  .capability:nth-child(2n) { border-color: var(--green); }
+  .capability:nth-child(3n) { border-color: var(--amber); }
+  .capability:nth-child(5n) { border-color: var(--red); }
+  .capability h3 { margin: 0 0 8px; font-size: 16px; color: var(--navy); }
+  .capability p { margin: 0; color: var(--muted); font-size: 14px; }
+  .matrix {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+  .matrix th, .matrix td {
+    border: 1px solid var(--line);
+    padding: 12px 14px;
+    vertical-align: top;
+    text-align: left;
+  }
+  .matrix th {
+    color: #fff;
+    background: var(--navy);
+    font-weight: 600;
+  }
+  .matrix td:first-child {
+    width: 24%;
+    color: var(--navy);
+    font-weight: 700;
+  }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace;
+    font-size: .92em;
+    color: #1f5c85;
+    background: #edf3f7;
+    padding: 1px 5px;
+  }
+  .flow {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 18px;
+  }
+  .flow-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .step {
+    position: relative;
+    min-height: 132px;
+    padding: 14px;
+    background: #fbfcfd;
+    border: 1px solid var(--line);
+  }
+  .step::after {
+    content: ">";
+    position: absolute;
+    right: -10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--amber);
+    font-weight: 700;
+    z-index: 1;
+  }
+  .step:last-child::after { content: ""; }
+  .step-number {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    width: 26px;
+    height: 26px;
+    margin-bottom: 10px;
+    color: #fff;
+    background: var(--blue);
+    font-weight: 700;
+  }
+  .step:nth-child(2) .step-number,
+  .step:nth-child(4) .step-number { background: var(--green); }
+  .step:nth-child(3) .step-number { background: var(--amber); }
+  .step:nth-child(5) .step-number { background: var(--red); }
+  .step b { display: block; margin-bottom: 5px; color: var(--navy); }
+  .step span { color: var(--muted); font-size: 13px; }
+  .platforms {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 18px;
+  }
+  .platform {
+    border: 1px solid var(--line);
+    background: #fbfcfd;
+    padding: 18px;
+  }
+  .platform h3 { margin: 0 0 8px; color: var(--navy); }
+  .platform ul, .module ul, .boundary ul {
+    margin: 10px 0 0;
+    padding-left: 20px;
+    color: var(--muted);
+  }
+  .platform li, .module li, .boundary li { margin: 5px 0; }
+  .module-map {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .module {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 16px;
+    min-height: 156px;
+  }
+  .module h3 { margin: 0 0 8px; color: var(--navy); font-size: 16px; }
+  .output-band {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 18px;
+    align-items: stretch;
+  }
+  .output-box {
+    background: var(--navy);
+    color: #fff;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .output-box h3 { margin: 0 0 12px; font-size: 19px; }
+  .output-box code {
+    display: inline-block;
+    margin: 4px 0;
+    color: #f7fbff;
+    background: rgba(255,255,255,.12);
+  }
+  .output-box p { color: #d9e5ef; margin: 10px 0 0; }
+  .boundary {
+    background: var(--panel);
+    border-left: 6px solid var(--red);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+  footer {
+    width: min(1120px, calc(100% - 40px));
+    margin: 42px auto 46px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 18px;
+    font-size: 13px;
+  }
+  @media (max-width: 920px) {
+    .hero-points, .grid.two, .grid.three, .capability-list, .flow-grid, .platforms, .module-map, .output-band {
+      grid-template-columns: 1fr;
+    }
+    .step::after { content: "v"; right: 18px; top: auto; bottom: -18px; transform: none; }
+    .step:last-child::after { content: ""; }
+    .section-title { display: block; }
+    .section-note { margin-top: 8px; }
+  }
+  @media print {
+    body { background: #fff; }
+    .hero { min-height: 0; padding: 32px 28px; }
+    .toc { position: static; }
+    .card, .flow, .matrix, .output-box, .boundary { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">项目深度说明 · 构建态种子重封器</div>
+    <h1>Blueprint Packager 负责把 cancong 基础包重封成组织专属“种子”</h1>
+    <p class="lead">本项目的边界非常集中：从多个 GitHub 蓝图库选择蓝图，写入来源锁和可选默认环境变量，再把它们注入已发布的 cancong Windows 便携包或 Linux tar.gz。产物与 cancong 基础包保持一致，核心差异只落在种子内容。</p>
+    <div class="hero-points">
+      <div class="hero-point">
+        <b>唯一产物状态：种子</b>
+        <span>面向全新构建和全新安装，不做已安装实例更新。</span>
+      </div>
+      <div class="hero-point">
+        <b>黑盒重封</b>
+        <span>不依赖 cancong 源码，只消费已发布基础包。</span>
+      </div>
+      <div class="hero-point">
+        <b>多源可复现</b>
+        <span>每个蓝图锁定 repo、ref、commit sha 与子目录。</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <nav class="toc" aria-label="页面导航">
+    <a href="#position">定位</a>
+    <a href="#capabilities">关键能力</a>
+    <a href="#inputs">输入</a>
+    <a href="#flow">核心流程</a>
+    <a href="#outputs">输出</a>
+    <a href="#modules">模块地图</a>
+    <a href="#boundary">边界</a>
+  </nav>
+
+  <section id="position">
+    <div class="section-title">
+      <h2>项目定位</h2>
+      <p class="section-note">一句话：它不是 cancong 运行时，也不是更新系统；它是 cancong 成品基础包的蓝图种子重封器。</p>
+    </div>
+    <div class="grid three">
+      <article class="card">
+        <span class="tag">做什么</span>
+        <h3>产出预置蓝图成品</h3>
+        <p>用户从多个蓝图库中勾选组织需要的蓝图，工具把这些蓝图放进成品的 <code>blueprints/user</code> 种子目录。</p>
+      </article>
+      <article class="card">
+        <span class="tag green">怎么做</span>
+        <h3>以基础包为黑盒</h3>
+        <p>Windows 以发布的 cancong 便携 exe 为输入；Linux 以发布的 <code>cancong-server-*-linux-*.tar.gz</code> 为输入。</p>
+      </article>
+      <article class="card">
+        <span class="tag amber">不做什么</span>
+        <h3>不处理已安装实例</h3>
+        <p>已安装实例如何播种、扫描、消费或更新，属于 cancong 运行时职责，不放进本项目决策。</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="capabilities">
+    <div class="section-title">
+      <h2>关键能力</h2>
+      <p class="section-note">这些能力共同服务一个目标：往成品种子里放入正确、可追溯、可复现的默认内容。</p>
+    </div>
+    <div class="capability-list">
+      <article class="capability">
+        <h3>多源蓝图聚合</h3>
+        <p>支持多个 GitHub 或 GitHub Enterprise 仓库，每个源可指定 <code>repo</code>、<code>ref</code>、<code>subdir</code> 和勾选的蓝图 id。</p>
+      </article>
+      <article class="capability">
+        <h3>纯 REST 拉取</h3>
+        <p>通过 GitHub REST API 解析 ref、读取 catalog、下载 tarball，不依赖本机 git。私有仓库可用 PAT。</p>
+      </article>
+      <article class="capability">
+        <h3>蓝图选择清单</h3>
+        <p>优先读取 <code>catalog.json</code>；没有清单时扫描 <code>&lt;subdir&gt;/*/blueprint.json</code> 得到可选列表。</p>
+      </article>
+      <article class="capability">
+        <h3>冲突策略</h3>
+        <p>跨源同 id 默认拒绝，避免无声覆盖；也可选择 prefix 策略，自动改目录名、<code>blueprint.json</code> id 和插件名。</p>
+      </article>
+      <article class="capability">
+        <h3>来源锁</h3>
+        <p>生成 <code>blueprints/user/.provenance.json</code>，记录每个蓝图来自哪个 repo、ref、sha、subdir，类似构建审计锁。</p>
+      </article>
+      <article class="capability">
+        <h3>轻量校验</h3>
+        <p>构建前检查 <code>blueprint.json</code>、id、皮肤节点的 <code>SKILL.md</code> 和非法文件名，降低明显坏包风险。</p>
+      </article>
+      <article class="capability">
+        <h3>环境变量预置</h3>
+        <p>构建时可传入默认环境变量，生成成品种子的根级 <code>.env</code>。键名会提前校验，值不进预设或历史。</p>
+      </article>
+      <article class="capability">
+        <h3>预设与历史</h3>
+        <p>UI 可保存命名预设和构建历史，便于换新版基础包后复用配置。token 与 env 会被剥离，不落盘。</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="inputs">
+    <div class="section-title">
+      <h2>输入</h2>
+      <p class="section-note">输入分为蓝图来源、基础包、构建参数、可选下载源和环境变量种子。</p>
+    </div>
+    <table class="matrix">
+      <thead>
+        <tr>
+          <th>输入类型</th>
+          <th>字段或文件</th>
+          <th>作用</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>蓝图源</td>
+          <td><code>sources[].repo</code>、<code>ref</code>、<code>subdir</code>、<code>ids</code>、可选 <code>token</code></td>
+          <td>定义从哪些仓库、哪个分支/标签/commit、哪个子目录拉取哪些蓝图。默认子目录为 <code>blueprints</code>。</td>
+        </tr>
+        <tr>
+          <td>Windows 基础包</td>
+          <td>发布的 cancong 便携 <code>.exe</code></td>
+          <td>作为黑盒输入，重封时保留 SFX 品牌头、图标、版本元数据和 RunProgram 配置。</td>
+        </tr>
+        <tr>
+          <td>Linux 基础包</td>
+          <td><code>cancong-server-&lt;ver&gt;-linux-x64.tar.gz</code> 或 <code>linux-arm64.tar.gz</code></td>
+          <td>作为 Linux 成品底座，重封时只替换 <code>blueprints/user</code> 并可注入顶层 <code>.env</code>。</td>
+        </tr>
+        <tr>
+          <td>构建参数</td>
+          <td><code>platforms</code>、<code>outDir</code>、<code>label</code>、<code>version</code>、<code>collisionPolicy</code></td>
+          <td>控制输出平台、输出目录、文件名组织标识、版本标识和跨源蓝图 id 冲突处理方式。</td>
+        </tr>
+        <tr>
+          <td>环境变量</td>
+          <td><code>env: { KEY: value }</code></td>
+          <td>仅在本次构建时生成种子 <code>.env</code>。变量名须匹配 <code>[A-Za-z_][A-Za-z0-9_]*</code>。</td>
+        </tr>
+        <tr>
+          <td>基础包下载源</td>
+          <td><code>baseRepo</code>、<code>baseTag</code>、平台类型</td>
+          <td>可从 release asset 下载缺失的基础包到本地缓存，然后作为基础包路径参与构建。</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="flow">
+    <div class="section-title">
+      <h2>核心处理流程</h2>
+      <p class="section-note">总编排在 <code>src/pipeline.js</code>，平台重封分别交给 Windows 和 Linux 模块。</p>
+    </div>
+    <div class="flow">
+      <div class="flow-grid">
+        <div class="step">
+          <div class="step-number">1</div>
+          <b>采集配置</b>
+          <span>UI 或 API 收集源、蓝图 id、基础包路径、平台、输出目录、label、env。</span>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <b>解析与拉取</b>
+          <span>逐源把 ref 解析为 commit sha，下载 tarball，只解出被选中的蓝图目录。</span>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <b>汇聚与校验</b>
+          <span>合并到临时 <code>blueprints-user</code>，执行冲突策略和轻量结构校验。</span>
+        </div>
+        <div class="step">
+          <div class="step-number">4</div>
+          <b>写入种子元数据</b>
+          <span>生成 <code>.provenance.json</code>；如配置 env，则生成 dotenv 文本。</span>
+        </div>
+        <div class="step">
+          <div class="step-number">5</div>
+          <b>按平台重封</b>
+          <span>Windows 偏移保头重封；Linux tar 流式透传并替换种子目录。</span>
+        </div>
+      </div>
+      <div class="platforms">
+        <div class="platform">
+          <h3>Windows：偏移保头重封</h3>
+          <ul>
+            <li>用 <code>7zr l</code> 定位 exe 内 7z 归档 offset。</li>
+            <li>保留 <code>[0, offset)</code> 品牌头字节不变。</li>
+            <li>解出归档后只替换 <code>resources/blueprints/user</code>。</li>
+            <li>如有 env，写入 <code>resources/.env</code>。</li>
+            <li>重建 7z 并拼回原品牌头。</li>
+          </ul>
+        </div>
+        <div class="platform">
+          <h3>Linux：tar 流式透传</h3>
+          <ul>
+            <li>读取基础 <code>tar.gz</code>，跳过旧 <code>blueprints/user/**</code>。</li>
+            <li>其他条目连同 header 透传，保护 mode、符号链接和执行位。</li>
+            <li>追加新的 <code>blueprints/user</code> 目录树。</li>
+            <li>如有 env，写入归档顶层 <code>.env</code>。</li>
+            <li>兼容带 <code>./</code> 前缀和不带前缀的归档布局。</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="outputs">
+    <div class="section-title">
+      <h2>输出</h2>
+      <p class="section-note">输出既包括最终成品，也包括成品内部新增的审计与默认配置文件。</p>
+    </div>
+    <div class="output-band">
+      <div class="output-box">
+        <h3>最终成品文件</h3>
+        <code>cancong-portable[-version]-label.exe</code><br>
+        <code>cancong-server[-version]-linux-x64-label.tar.gz</code><br>
+        <code>cancong-server[-version]-linux-arm64-label.tar.gz</code>
+        <p>版本优先使用显式 <code>version</code>；未传时可从 Linux 基础包文件名解析。label 会经过安全化处理后进入文件名。</p>
+      </div>
+      <div class="card">
+        <span class="tag green">成品内部</span>
+        <h3>种子内容</h3>
+        <p>Windows 成品中主要落在 <code>resources/blueprints/user</code>；Linux 成品中主要落在 <code>blueprints/user</code>。两者都会包含选中的蓝图目录和 <code>.provenance.json</code>。</p>
+      </div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <article class="card">
+        <span class="tag amber">来源锁</span>
+        <h3><code>blueprints/user/.provenance.json</code></h3>
+        <p>记录 <code>generatedAt</code>、<code>label</code>、源列表，以及每个蓝图的 <code>source</code>、<code>sha</code>、<code>repo</code>、<code>ref</code>、<code>subdir</code>。当 prefix 改名时还记录 <code>originalId</code>。</p>
+      </article>
+      <article class="card">
+        <span class="tag red">默认环境变量</span>
+        <h3>根级 <code>.env</code></h3>
+        <p>Windows 写入 <code>resources/.env</code>，Linux 写入归档顶层 <code>.env</code>。它是全新安装的默认配置种子，不覆盖已安装实例。</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="modules">
+    <div class="section-title">
+      <h2>模块地图</h2>
+      <p class="section-note">源码组织围绕“拉取、汇聚、校验、重封、服务入口、持久化”展开。</p>
+    </div>
+    <div class="module-map">
+      <article class="module">
+        <h3><code>src/pipeline.js</code></h3>
+        <ul>
+          <li>构建总编排</li>
+          <li>多源汇聚和冲突策略</li>
+          <li>provenance 与 dotenv 下发</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/github.js</code></h3>
+        <ul>
+          <li>解析 repo/ref</li>
+          <li>catalog/tag/release 查询</li>
+          <li>tarball 按需解出蓝图</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/repack-win.js</code></h3>
+        <ul>
+          <li>Windows 7z-SFX 偏移保头</li>
+          <li>替换 <code>resources/blueprints/user</code></li>
+          <li>写入 <code>resources/.env</code></li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/inject-linux.js</code></h3>
+        <ul>
+          <li>Linux tar.gz 流式重写</li>
+          <li>保留原始 header 和执行位</li>
+          <li>写入顶层 <code>.env</code></li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/validate-lite.js</code></h3>
+        <ul>
+          <li>自包含轻量结构校验</li>
+          <li>不依赖 cancong 源码</li>
+          <li>检查明显坏包风险</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/env-inject.js</code></h3>
+        <ul>
+          <li>环境变量名校验</li>
+          <li>dotenv 文本格式化</li>
+          <li>纯函数并有单测</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>server.js</code></h3>
+        <ul>
+          <li>本地 Express API</li>
+          <li>构建任务与 SSE 进度</li>
+          <li>预设、历史、基础包下载</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>public/</code></h3>
+        <ul>
+          <li>向导式 UI</li>
+          <li>多源勾选和构建入口</li>
+          <li>预设、历史和环境变量输入</li>
+        </ul>
+      </article>
+      <article class="module">
+        <h3><code>src/store.js</code> / <code>config.js</code></h3>
+        <ul>
+          <li>配置、预设和历史落盘</li>
+          <li>token 脱敏</li>
+          <li>env 不持久化</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="boundary">
+    <div class="section-title">
+      <h2>设计边界</h2>
+      <p class="section-note">这些边界决定了后续功能如何收敛，避免把运行时职责塞回打包器。</p>
+    </div>
+    <div class="boundary">
+      <ul>
+        <li>本项目只回答“往种子里放什么”，不回答“已安装实例如何更新”。</li>
+        <li>cancong 运行时如何首次播种、扫描和消费种子，属于 cancong 独立仓职责。</li>
+        <li><code>.provenance.json</code> 是构建审计与复现锁，不是在线更新清单。</li>
+        <li>环境变量预置是全新安装默认值，不覆盖用户已有数据目录中的配置。</li>
+        <li>token 与 env 值按敏感信息处理，预设和历史中都不落盘。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  生成依据：README、AGENTS 范围说明、<code>src/pipeline.js</code>、<code>src/github.js</code>、<code>src/repack-win.js</code>、<code>src/inject-linux.js</code>、<code>src/env-inject.js</code>、<code>src/store.js</code>、<code>server.js</code> 与 <code>public/</code>。
+</footer>
+</body>
+</html>

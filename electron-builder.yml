@@ -1,0 +1,33 @@
+# 独立仓构建配置（从本仓根运行 `npm run dist`）。产出 portable 单 exe。
+appId: com.example.blueprint-packager
+productName: BlueprintPackager
+
+directories:
+  output: dist
+  # buildResources 默认 build/（放 icon.ico）——其内容不进 app.asar，仅构建期用。
+
+files:
+  - "**/*"
+  - "!dist/**"
+  - "!.data/**"
+  - "!tools/**"        # 走 extraResources（外置二进制）
+  - "!**/*.md"
+
+asar: true
+# 本工具无原生模块（express/tar-stream 纯 JS）→ 跳过原生重建。
+npmRebuild: false
+
+# 偏移保头重封只需 7zr；外置到 resources/tools/7z，electron-main 打包态经 process.resourcesPath 定位。
+extraResources:
+  - from: tools/7z
+    to: tools/7z
+    filter: ["**/*"]
+
+win:
+  target:
+    - target: portable
+      arch: [x64]
+  icon: build/icon.ico
+
+portable:
+  artifactName: "BlueprintPackager-${version}-portable.exe"
